@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedDispatch AI — Intelligent Emergency Dispatch Agent</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #283548;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .brand h1 { font-size: 1.25rem; color: #f8fafc; }
+    .brand p { font-size: 0.82rem; color: var(--muted); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); color: #fff; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .metric-card .label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric-card .val { font-size: 1.35rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 0.96rem;
+      margin-bottom: 10px;
+      color: #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hint { font-size: 0.76rem; color: var(--muted); font-weight: 400; }
+
+    svg#cityMap {
+      width: 100%;
+      height: auto;
+      background: #070c18;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    .road-hit { cursor: pointer; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+    form.incident-form { display: flex; flex-direction: column; gap: 8px; }
+    input, select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+    .row { display: flex; gap: 8px; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto; }
+    .item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.81rem;
+    }
+    .item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; font-weight: 600; }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .CRITICAL { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+    .HIGH { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid #f59e0b; }
+    .MODERATE, .IDLE { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid #22c55e; }
+    .ACTIVE { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .RESOLVED { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid #64748b; }
+
+    .trace-phase { color: var(--accent); font-weight: 700; font-size: 0.74rem; }
+    .muted { color: var(--muted); font-size: 0.76rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>MedDispatch AI — Intelligent Emergency Dispatch &amp; Routing Agent</h1>
+      <p>BTAM531 Artificial Intelligence | Utility-Based Agent • NLP Triage • A* Search • Dynamic Re-Routing • Adaptive Learning</p>
+    </div>
+    <div class="controls">
+      <button class="primary" onclick="stepSim()">Step Cycle (+1 Tick)</button>
+      <button id="autoBtn" class="success" onclick="toggleAuto()">Auto-Run: OFF</button>
+      <button onclick="spawnRandom()">+ Random Emergency</button>
+      <button class="danger" onclick="resetSim()">Reset</button>
+    </div>
+  </header>
+
+  <section class="metrics" id="metricsBar"></section>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>
+          Live City Road Network &amp; Agent Routing
+          <span class="hint">Click any road to toggle a roadblock</span>
+        </h2>
+        <svg id="cityMap" viewBox="0 0 820 520"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:#22c55e"></i>Clear Road</span>
+          <span><i class="dot" style="background:#f59e0b"></i>Moderate Traffic</span>
+          <span><i class="dot" style="background:#ef4444"></i>Heavy / Blocked</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Ambulance (A*)</span>
+          <span><i class="dot" style="background:#a855f7"></i>Hospital</span>
+          <span><i class="dot" style="background:#fb7185"></i>Active Incident</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Agent Reasoning Trace <span class="hint">Sense → Triage → Plan (A* + Utility) → Act → Learn</span></h2>
+        <div class="list" id="traceList" style="max-height: 290px;"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Report New Emergency</h2>
+        <form class="incident-form" onsubmit="submitIncident(event)">
+          <input id="incDesc" type="text" required placeholder="e.g., 58yo male with severe chest pain and shortness of breath" />
+          <div class="row">
+            <select id="incNode"></select>
+            <button class="primary" type="submit" style="white-space:nowrap;">Dispatch AI</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Emergency Queue &amp; Triage</h2>
+        <div class="list" id="incidentList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ambulance Fleet &amp; Hospitals</h2>
+        <div class="list" id="fleetList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let autoTimer = null;
+    let currentState = null;
+
+    async function api(url, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      return await res.json();
+    }
+
+    async function loadState() {
+      currentState = await api('/api/state');
+      render(currentState);
+    }
+
+    async function stepSim() {
+      currentState = await api('/api/step', 'POST');
+      render(currentState);
+    }
+
+    async function spawnRandom() {
+      currentState = await api('/api/incident/random', 'POST');
+      render(currentState);
+    }
+
+    async function submitIncident(e) {
+      e.preventDefault();
+      const desc = document.getElementById('incDesc').value.trim();
+      const nodeId = document.getElementById('incNode').value;
+      if (!desc) return;
+      currentState = await api('/api/incident', 'POST', { description: desc, node_id: nodeId });
+      document.getElementById('incDesc').value = '';
+      render(currentState);
+    }
+
+    async function toggleRoad(u, v, blocked) {
+      currentState = await api('/api/road/toggle', 'POST', { u, v, blocked: !blocked });
+      render(currentState);
+    }
+
+    async function resetSim() {
+      if (autoTimer) toggleAuto();
+      currentState = await api('/api/reset', 'POST');
+      render(currentState);
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById('autoBtn');
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = 'Auto-Run: OFF';
+        btn.className = 'success';
+      } else {
+        autoTimer = setInterval(stepSim, 1300);
+        btn.textContent = 'Auto-Run: ON';
+        btn.className = 'danger';
+      }
+    }
+
+    function render(state) {
+      renderMetrics(state);
+      renderNodeSelect(state.nodes);
+      renderMap(state);
+      renderIncidents(state.incidents);
+      renderFleet(state.ambulances, state.hospitals);
+      renderTraces(state.traces);
+    }
+
+    function renderMetrics(state) {
+      const m = state.agent_metrics;
+      const cards = [
+        ['Simulation Tick', state.tick],
+        ['Pending Queue', m.pending_incidents],
+        ['Active Missions', m.active_missions],
+        ['Resolved Cases', m.resolved_incidents],
+        ['A* Nodes Expanded', m.total_astar_expansions],
+        ['Dynamic Re-Routes', m.dynamic_reroutes],
+        ['Avg Agent Utility', m.avg_utility],
+      ];
+      document.getElementById('metricsBar').innerHTML = cards.map(([k, v]) =>
+        `<div class="metric-card"><div class="label">${k}</div><div class="val">${v}</div></div>`
+      ).join('');
+    }
+
+    function renderNodeSelect(nodes) {
+      const sel = document.getElementById('incNode');
+      if (sel.options.length > 0) return;
+      sel.innerHTML = nodes.map(n => `<option value="${n.node_id}">${n.node_id} — ${n.name}</option>`).join('');
+    }
+
+    function renderMap(state) {
+      const svg = document.getElementById('cityMap');
+      const nodeMap = Object.fromEntries(state.nodes.map(n => [n.node_id, n]));
+      let html = '';
+
+      // Edges
+      for (const e of state.edges) {
+        const a = nodeMap[e.source], b = nodeMap[e.target];
+        let color = '#22c55e';
+        let dash = '';
+        if (e.blocked) { color = '#ef4444'; dash = 'stroke-dasharray="7 5"'; }
+        else if (e.traffic_factor >= 1.6) color = '#ef4444';
+        else if (e.traffic_factor >= 1.25) color = '#f59e0b';
+
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        html += `
+          <g class="road-hit" onclick="toggleRoad('${e.source}','${e.target}',${e.blocked})">
+            <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="transparent" stroke-width="14" />
+            <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="${e.blocked ? 3 : 3.5}" stroke-opacity="0.75" ${dash} />
+            <rect x="${mx - 18}" y="${my - 9}" width="36" height="17" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1" />
+            <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="${e.blocked ? '#fca5a5' : '#cbd5e1'}" font-size="9" font-weight="600">
+              ${e.blocked ? 'BLOCK' : e.traffic_factor.toFixed(1) + 'x'}
+            </text>
+          </g>`;
+      }
+
+      // Active A* routes
+      for (const amb of state.ambulances) {
+        if (amb.route && amb.route.length > 1) {
+          const pts = amb.route.slice(amb.route_index).map(id => `${nodeMap[id].x},${nodeMap[id].y}`).join(' ');
+          html += `<polyline points="${pts}" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="8 5" stroke-linecap="round" />`;
+        }
+      }
+
+      // Nodes
+      for (const n of state.nodes) {
+        html += `
+          <circle cx="${n.x}" cy="${n.y}" r="11" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          <text x="${n.x}" y="${n.y + 3}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700">${n.node_id}</text>
+          <text x="${n.x}" y="${n.y + 23}" text-anchor="middle" fill="#94a3b8" font-size="10">${n.name}</text>`;
+      }
+
+      // Hospitals
+      for (const h of state.hospitals) {
+        const n = nodeMap[h.node_id];
+        html += `
+          <rect x="${n.x + 10}" y="${n.y - 24}" width="26" height="18" rx="4" fill="#7e22ce" stroke="#d8b4fe" stroke-width="1.5" />
+          <text x="${n.x + 23}" y="${n.y - 12}" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">H:${h.available_beds}</text>`;
+      }
+
+      // Active Incidents
+      for (const inc of state.incidents) {
+        if (inc.status === 'RESOLVED') continue;
+        const n = nodeMap[inc.node_id];
+        html += `
+          <circle cx="${n.x - 16}" cy="${n.y - 14}" r="8" fill="#e11d48" stroke="#fecdd3" stroke-width="2" />
+          <text x="${n.x - 16}" y="${n.y - 11}" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">!</text>`;
+      }
+
+      // Ambulances
+      state.ambulances.forEach((amb, idx) => {
+        const n = nodeMap[amb.current_node];
+        const offset = (idx % 2 === 0 ? -1 : 1) * 4;
+        const fill = amb.status === 'IDLE' ? '#0284c7' : '#0ea5e9';
+        html += `
+          <rect x="${n.x - 13 + offset}" y="${n.y - 25}" width="26" height="15" rx="4" fill="${fill}" stroke="#e0f2fe" stroke-width="1.5" />
+          <text x="${n.x + offset}" y="${n.y - 15}" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700">${amb.ambulance_id}</text>`;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function renderIncidents(incidents) {
+      const el = document.getElementById('incidentList');
+      if (!incidents.length) {
+        el.innerHTML = '<div class="muted">No incidents yet. Click "+ Random Emergency" or report one above.</div>';
+        return;
+      }
+      el.innerHTML = incidents.map(i => `
+        <div class="item">
+          <div class="item-head">
+            <span>${i.incident_id} @ ${i.node_id} (${i.required_specialty})</span>
+            <span class="badge ${i.status === 'RESOLVED' ? 'RESOLVED' : i.severity_label}">${i.severity_label} • ${i.status}</span>
+          </div>
+          <div class="muted">${i.description}</div>
+          ${i.assigned_ambulance_id ? `<div class="muted" style="margin-top:3px;">Unit: ${i.assigned_ambulance_id} → Hospital: ${i.assigned_hospital_id}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderFleet(ambulances, hospitals) {
+      const ambHtml = ambulances.map(a => `
+        <div class="item">
+          <div class="item-head">
+            <span>${a.callsign} @ ${a.current_node}</span>
+            <span class="badge ${a.status === 'IDLE' ? 'IDLE' : 'ACTIVE'}">${a.status}</span>
+          </div>
+          <div class="muted">${a.route.length ? 'A* Route: ' + a.route.join(' → ') : 'Standing by for dispatch'}</div>
+        </div>
+      `).join('');
+
+      const hospHtml = hospitals.map(h => `
+        <div class="item">
+          <div class="item-head">
+            <span>${h.name} (${h.node_id})</span>
+            <span class="badge ACTIVE">${h.available_beds}/${h.total_beds} beds</span>
+          </div>
+          <div class="muted">Specialties: ${h.specialties.join(', ')}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('fleetList').innerHTML = ambHtml + hospHtml;
+    }
+
+    function renderTraces(traces) {
+      const el = document.getElementById('traceList');
+      if (!traces.length) {
+        el.innerHTML = '<div class="muted">Agent reasoning logs will appear here as cycles execute.</div>';
+        return;
+      }
+      el.innerHTML = traces.map(t => `
+        <div class="item">
+          <div class="item-head">
+            <span class="trace-phase">[Tick ${t.tick}] ${t.phase}</span>
+          </div>
+          <div><strong>${t.summary}</strong></div>
+          <div class="muted">${t.details}</div>
+        </div>
+      `).join('');
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
