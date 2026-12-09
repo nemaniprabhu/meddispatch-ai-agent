@@ -14,6 +14,21 @@
 
 ---
 
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    S["Sensors: Emergency Feed + GPS + Traffic + Beds (src/environment.py)"] --> P["Perceive & NLP Triage (src/triage.py)"]
+    P --> R["Utility Scoring & Priority Queue (src/agent.py)"]
+    R --> PL["Admissible A* Route Planner (src/search.py)"]
+    PL --> A["Actuators: Dispatch & Dynamic Re-Route (src/agent.py)"]
+    A --> L["Adaptive EMA Memory (src/learning.py)"]
+    L --> PL
+    A --> UI["Web Dashboard & REST API (src/server.py, static/index.html, streamlit_app.py)"]
+```
+
+---
+
 ## AI Agent Workflow (CIA-3 Core Concepts)
 
 1. **Perception & NLP Symptom Triage ([`src/triage.py`](src/triage.py), [`src/agent.py`](src/agent.py)):**  
@@ -53,7 +68,8 @@ meddispatch-ai-agent/
 │   ├── 01_initial_dashboard.png
 │   ├── 02_triage_and_dispatch.png
 │   ├── 03_dynamic_reroute.png
-│   └── 04_cli_and_tests.png
+│   ├── 04_cli_and_tests.png
+│   └── 05_live_dashboard_capture.jpg
 ├── tests/
 │   └── test_agent.py       # Automated unit & HTTP API integration tests (6/6 passing)
 ├── PROJECT_REPORT.md       # Complete CIA-3 academic report + Viva Q&A
@@ -111,6 +127,9 @@ Verifies NLP triage classification, A\* block avoidance, priority-queue ordering
 | Live Roadblock & Dynamic Re-Routing (`Tick 2`) | CLI Simulation & Unit Tests (`6/6 OK`) |
 | :---: | :---: |
 | ![Dynamic Re-Routing](screenshots/03_dynamic_reroute.png) | ![CLI and Tests](screenshots/04_cli_and_tests.png) |
+
+### Live Local Dashboard Execution (`http://127.0.0.1:8000`)
+![Live Local Dashboard](screenshots/05_live_dashboard_capture.jpg)
 
 ---
 
